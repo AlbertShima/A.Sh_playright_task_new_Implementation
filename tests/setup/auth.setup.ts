@@ -1,14 +1,16 @@
+import path from "node:path";
 import { expect, test as setup } from "@playwright/test";
-import { authFile, env, type SauceUser } from "../../src/config/env";
-import { LoginPage } from "../../src/pages/LoginPage";
+import { env } from "../../src/config/env";
 
-// Log in once per user and save the session. UI tests reuse it and never log in themselves.
-for (const user of Object.keys(env.sauce.users) as SauceUser[]) {
-  setup(`authenticate as ${user} user`, async ({ page }) => {
-    const loginPage = new LoginPage(page);
-    await loginPage.open();
-    await loginPage.login(env.sauce.users[user], env.sauce.password);
+// Log in once per user and save the session to .auth/<username>.json.
+// UI scenarios reuse it and never type credentials themselves.
+for (const username of Object.values(env.sauce.users)) {
+  setup(`authenticate as ${username}`, async ({ page }) => {
+    await page.goto("/");
+    await page.locator('[data-test="username"]').fill(username);
+    await page.locator('[data-test="password"]').fill(env.sauce.password);
+    await page.locator('[data-test="login-button"]').click();
     await expect(page).toHaveURL(/inventory\.html/);
-    await page.context().storageState({ path: authFile(user) });
+    await page.context().storageState({ path: path.resolve(process.cwd(), ".auth", `${username}.json`) });
   });
 }

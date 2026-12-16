@@ -15,33 +15,20 @@ for (const file of [".env", ".env.example"]) {
   }
 }
 
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`Missing configuration value "${name}". See .env.example.`);
-  return value;
+// Fail fast with a clear message if a value is missing.
+for (const name of ["UI_BASE_URL", "API_BASE_URL", "SAUCE_PASSWORD", "SAUCE_STANDARD_USER", "SAUCE_PROBLEM_USER", "SAUCE_TAX_RATE"]) {
+  if (!process.env[name]) throw new Error(`Missing configuration value "${name}". See .env.example.`);
 }
 
 export const env = {
-  uiBaseUrl: required("UI_BASE_URL"),
-  apiBaseUrl: required("API_BASE_URL"),
+  uiBaseUrl: process.env.UI_BASE_URL as string,
+  apiBaseUrl: process.env.API_BASE_URL as string,
   sauce: {
-    password: required("SAUCE_PASSWORD"),
+    password: process.env.SAUCE_PASSWORD as string,
     users: {
-      standard: required("SAUCE_STANDARD_USER"),
-      problem: required("SAUCE_PROBLEM_USER"),
+      standard: process.env.SAUCE_STANDARD_USER as string,
+      problem: process.env.SAUCE_PROBLEM_USER as string,
     },
-    taxRate: Number(required("SAUCE_TAX_RATE")),
+    taxRate: Number(process.env.SAUCE_TAX_RATE),
   },
 } as const;
-
-export type SauceUser = keyof typeof env.sauce.users;
-
-/** Where the setup project stores the logged-in browser state of each user. */
-export const authFile = (user: SauceUser): string => path.resolve(process.cwd(), ".auth", `${user}.json`);
-
-/** "problem_user" (as written in a feature file) -> "problem" (the config key). */
-export function sauceUserByName(username: string): SauceUser {
-  const entry = Object.entries(env.sauce.users).find(([, name]) => name === username);
-  if (!entry) throw new Error(`Unknown user "${username}". Configured: ${Object.values(env.sauce.users).join(", ")}`);
-  return entry[0] as SauceUser;
-}

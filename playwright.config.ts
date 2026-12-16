@@ -43,6 +43,7 @@ export default defineConfig({
     {
       name: "api",
       testDir: apiTestDir,
+      use: { baseURL: env.apiBaseUrl },
     },
   ],
 });
