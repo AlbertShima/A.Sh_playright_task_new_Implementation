@@ -49,7 +49,8 @@ tests/
   setup/auth.setup.ts      "setup" project: logs in once per user, saves storageState to .auth/<username>.json
 src/
   steps/ui, steps/api      step definitions: each step contains its own Playwright code (await page... / await request...)
-  pages/                   page object model: one file per page, a plain constant with that page's selectors (no actions)
+  pages/                   page object model: one file per page, a plain constant with that page's selectors (no actions);
+                           CommonPage holds the selectors shared by every page, such as the page title
   api/models.ts            types of the API payloads
   api/schemas/             JSON schemas used by the contract step
   fixtures/index.ts        custom test with `scenarioData`, the per-scenario data shared between steps; exports Given/When/Then

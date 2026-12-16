@@ -20,7 +20,7 @@ Feature: CHECKOUT-001 Checkout overview totals agree with the item prices
     #3 Go to the checkout overview
     When Step "3.1" : I open the cart and click Checkout
     When Step "3.2" : I submit the checkout information of a new customer
-    Then Step "3.3" : The checkout overview page is displayed
+    Then Step "3.3" : The "Checkout: Overview" page is displayed
 
     #4 The added products are listed and the totals are calculated by the test from their prices
     Then Step "4.1" : The overview lists product "Sauce Labs Backpack"

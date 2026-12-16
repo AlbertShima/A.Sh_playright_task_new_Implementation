@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import { env } from "../../config/env";
 import { Then, When } from "../../fixtures";
 import { CartPage } from "../../pages/CartPage";
+import { CommonPage } from "../../pages/CommonPage";
 import { CheckoutInfoPage } from "../../pages/CheckoutInfoPage";
 import { CheckoutOverviewPage } from "../../pages/CheckoutOverviewPage";
 import { InventoryPage } from "../../pages/InventoryPage";
@@ -49,9 +50,8 @@ When("Step {string} : I submit the checkout information of a new customer", asyn
   await page.locator(CheckoutInfoPage.continueButton).click();
 });
 
-Then("Step {string} : The checkout overview page is displayed", async ({ page }, _step: string) => {
-  await expect(page).toHaveURL(/checkout-step-two\.html/);
-  await expect(page.locator(CheckoutOverviewPage.total)).toBeVisible();
+Then("Step {string} : The {string} page is displayed", async ({ page }, _step: string, title: string) => {
+  await expect(page.locator(CommonPage.pageTitle)).toContainText(title);
 });
 
 Then("Step {string} : The overview lists product {string}", async ({ page, scenarioData }, _step: string, name: string) => {
