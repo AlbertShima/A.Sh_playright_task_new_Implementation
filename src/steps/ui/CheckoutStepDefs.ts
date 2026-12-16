@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { expect } from "@playwright/test";
 import { env } from "../../config/env";
 import { Then, When } from "../../fixtures";
@@ -11,19 +9,10 @@ When("Step {string} : I go to application", async ({ page }, _step: string) => {
   await page.goto("/");
 });
 
-When("Step {string} : I login : as {string} user", async ({ page, context }, _step: string, username: string) => {
-  // The setup project logged in once and saved the session to .auth/<username>.json,
-  // so no credentials are typed inside the scenario.
-  const file = path.resolve(process.cwd(), ".auth", `${username}.json`);
-  if (!fs.existsSync(file)) {
-    throw new Error(`No saved session for "${username}" at ${file}. Run the "setup" project first (npm test does it).`);
-  }
-  const state = JSON.parse(fs.readFileSync(file, "utf-8"));
-  await context.addCookies(state.cookies);
-
-  await page.goto("/inventory.html");
-  await expect(page).toHaveURL(/inventory\.html/);
-  await expect(page.locator('[data-test="inventory-item"]').first()).toBeVisible();
+When("Step {string} : I login : as {string} user", async ({ loginPage }, _step: string, username: string) => {
+  await loginPage.username.fill(username);
+  await loginPage.password.fill(env.sauce.password);
+  await loginPage.loginButton.click();
 });
 
 When("Step {string} : Add product {string} to the cart", async ({ page, ctx }, _step: string, name: string) => {
