@@ -20,6 +20,10 @@ When("Step {string} : I login : as {string} user", async ({ page }, _step: strin
   await page.locator(LoginPage.username).fill(username);
   await page.locator(LoginPage.password).fill(env.sauce.password);
   await page.locator(LoginPage.loginButton).click();
+
+  // Wait until the inventory page has loaded, then check its title.
+  await page.waitForURL(/inventory\.html/);
+  await expect(page.locator(InventoryPage.title)).toHaveText("Products");
 });
 
 When("Step {string} : Add product {string} to the cart", async ({ page, scenarioData }, _step: string, name: string) => {
