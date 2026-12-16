@@ -8,14 +8,14 @@ import { Then, When } from "../../fixtures";
 
 // ---------- Users ----------
 
-When("Step {string} : I request the user with id {int}", async ({ request, scenarioData }, _step: string, id: number) => {
+When("Step {string} : I request the user with id {string}", async ({ request, scenarioData }, _step: string, id: string) => {
   const response = await request.get(`/users/${id}`);
   const text = await response.text();
   scenarioData.response = { status: response.status(), body: text ? JSON.parse(text) : undefined };
 });
 
-Then("Step {string} : The returned user has id {int}", async ({ scenarioData }, _step: string, id: number) => {
-  expect((scenarioData.response?.body as { id: number }).id).toBe(id);
+Then("Step {string} : The returned user has id {string}", async ({ scenarioData }, _step: string, id: string) => {
+  expect((scenarioData.response?.body as { id: number }).id).toBe(Number(id));
 });
 
 // ---------- Posts ----------
@@ -42,7 +42,7 @@ When("Step {string} : I request the created post", async ({ request, scenarioDat
   scenarioData.response = { status: response.status(), body: text ? JSON.parse(text) : undefined };
 });
 
-When("Step {string} : I request the post with id {int}", async ({ request, scenarioData }, _step: string, id: number) => {
+When("Step {string} : I request the post with id {string}", async ({ request, scenarioData }, _step: string, id: string) => {
   const response = await request.get(`/posts/${id}`);
   const text = await response.text();
   scenarioData.response = { status: response.status(), body: text ? JSON.parse(text) : undefined };

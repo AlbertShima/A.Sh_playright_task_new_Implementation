@@ -24,6 +24,6 @@ Feature: POSTS-001 Create and read back a post
 
   @smoke
   Scenario: POSTS-001 An existing post can be read and matches the post schema
-    When Step "1.1" : I request the post with id 1
+    When Step "1.1" : I request the post with id "1"
     Then Step "1.2" : The response status is 200
     Then Step "1.3" : The response body matches the "post" schema

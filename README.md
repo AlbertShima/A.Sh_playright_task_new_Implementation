@@ -20,7 +20,7 @@ npm run test:api                            # API scenarios only
 npm run test:smoke                          # scenarios tagged @smoke
 npm test -- --grep @POSTS-001               # one feature (by its tag)
 npm test -- -g "unknown user"               # one scenario (by title)
-npm run test:debug                          # Playwright UI mode
+npm run test:ui-mode                        # Playwright UI mode (same as test:debug)
 ```
 
 `npx bddgen` turns the `.feature` files into Playwright tests in `.features-gen/` (git-ignored). The npm scripts run it for you.
