@@ -22,11 +22,12 @@ Feature: CHECKOUT-001 Checkout overview totals agree with the item prices
     When Step "3.2" : I submit the checkout information of a new customer
     Then Step "3.3" : The checkout overview page is displayed
 
-    #4 Totals are calculated by the test from the catalogue prices
-    Then Step "4.1" : The overview lists the prices of the added products
-    Then Step "4.2" : Item total equals the sum of the item prices
-    Then Step "4.3" : Tax equals the configured tax rate of the item total
-    Then Step "4.4" : Total equals item total plus tax
+    #4 The added products are listed and the totals are calculated by the test from their prices
+    Then Step "4.1" : The overview lists product "Sauce Labs Backpack"
+    Then Step "4.2" : The overview lists product "Sauce Labs Fleece Jacket"
+    Then Step "4.3" : Item total equals the sum of the item prices
+    Then Step "4.4" : Tax equals the configured tax rate of the item total
+    Then Step "4.5" : Total equals item total plus tax
 
     @smoke
     Examples: Standard user
