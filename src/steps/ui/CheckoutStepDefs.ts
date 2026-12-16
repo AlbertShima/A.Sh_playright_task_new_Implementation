@@ -21,8 +21,13 @@ When("Step {string} : I login : as {string} user", async ({ page }, _step: strin
   await page.locator(LoginPage.loginButton).click();
 });
 
-When("Step {string} : Add product {string} to the cart", async ({ page }, _step: string, name: string) => {
+When("Step {string} : Add product {string} to the cart", async ({ page, scenarioData }, _step: string, name: string) => {
   const item = page.locator(InventoryPage.items).filter({ has: page.locator(InventoryPage.itemNames).getByText(name, { exact: true }) });
+
+  // Save the catalogue price: "$29.99" -> 29.99
+  const priceText = await item.locator(InventoryPage.itemPrices).innerText();
+  scenarioData.products.push({ name: name, price: Number(priceText.replace("$", "")) });
+
   await item.getByRole("button", { name: "Add to cart" }).click();
 });
 
@@ -49,43 +54,50 @@ Then("Step {string} : The checkout overview page is displayed", async ({ page },
   await expect(page.locator(CheckoutOverviewPage.total)).toBeVisible();
 });
 
-Then("Step {string} : The overview lists product {string}", async ({ page }, _step: string, name: string) => {
-  await expect.soft(page.locator(CheckoutOverviewPage.itemNames).getByText(name, { exact: true })).toBeVisible();
+Then("Step {string} : The overview lists product {string}", async ({ page, scenarioData }, _step: string, name: string) => {
+  const line = page.locator(CheckoutOverviewPage.items).filter({ has: page.locator(CheckoutOverviewPage.itemNames).getByText(name, { exact: true }) });
+  await expect.soft(line, `"${name}" is listed on the overview`).toBeVisible();
+
+  // The overview shows the same price as the catalogue.
+  let catalogPrice = 0;
+  for (const product of scenarioData.products) {
+    if (product.name === name) catalogPrice = product.price;
+  }
+  const priceText = await line.locator(CheckoutOverviewPage.itemPrices).innerText();
+  expect.soft(Number(priceText.replace("$", "")), `price of "${name}" on the overview`).toBeCloseTo(catalogPrice, 2);
 });
 
-// The totals are calculated by the step from the line prices shown on the overview, not hardcoded.
+// The expected totals are calculated by the steps from the catalogue prices, not hardcoded.
+// toBeCloseTo(x, 2) compares to 2 decimals, because 29.99 + 49.99 = 79.97999999999999 in JavaScript.
 
-Then("Step {string} : Item total equals the sum of the item prices", async ({ page }, _step: string) => {
-  const priceTexts = await page.locator(CheckoutOverviewPage.itemPrices).allInnerTexts();
+Then("Step {string} : Item total equals the sum of the item prices", async ({ page, scenarioData }, _step: string) => {
   let expected = 0;
-  for (const text of priceTexts) expected += Math.round(Number(text.replace(/[^\d.]/g, "")) * 100);
+  for (const product of scenarioData.products) expected += product.price;
 
-  const itemTotalText = await page.locator(CheckoutOverviewPage.itemTotal).innerText();
-  const itemTotal = Math.round(Number(itemTotalText.replace(/[^\d.]/g, "")) * 100);
+  const itemTotalText = await page.locator(CheckoutOverviewPage.itemTotal).innerText(); // "Item total: $79.98"
+  const itemTotal = Number(itemTotalText.replace("Item total: $", ""));
 
-  expect.soft(itemTotal, `item prices: ${priceTexts.join(" + ")}, item total shown: "${itemTotalText}"`).toBe(expected);
+  expect.soft(itemTotal, `item total shown: "${itemTotalText}"`).toBeCloseTo(expected, 2);
 });
 
-Then("Step {string} : Tax equals the configured tax rate of the item total", async ({ page }, _step: string) => {
-  const priceTexts = await page.locator(CheckoutOverviewPage.itemPrices).allInnerTexts();
+Then("Step {string} : Tax equals the configured tax rate of the item total", async ({ page, scenarioData }, _step: string) => {
   let itemTotal = 0;
-  for (const text of priceTexts) itemTotal += Math.round(Number(text.replace(/[^\d.]/g, "")) * 100);
-  const expected = Math.round(itemTotal * env.sauce.taxRate);
+  for (const product of scenarioData.products) itemTotal += product.price;
+  const expected = Math.round(itemTotal * env.sauce.taxRate * 100) / 100; // tax is rounded to cents
 
-  const taxText = await page.locator(CheckoutOverviewPage.tax).innerText();
-  const tax = Math.round(Number(taxText.replace(/[^\d.]/g, "")) * 100);
+  const taxText = await page.locator(CheckoutOverviewPage.tax).innerText(); // "Tax: $6.40"
+  const tax = Number(taxText.replace("Tax: $", ""));
 
-  expect.soft(tax, `tax shown: "${taxText}", expected ${env.sauce.taxRate * 100}% of the item prices`).toBe(expected);
+  expect.soft(tax, `tax shown: "${taxText}", expected ${env.sauce.taxRate * 100}% of the item total`).toBeCloseTo(expected, 2);
 });
 
-Then("Step {string} : Total equals item total plus tax", async ({ page }, _step: string) => {
-  const priceTexts = await page.locator(CheckoutOverviewPage.itemPrices).allInnerTexts();
+Then("Step {string} : Total equals item total plus tax", async ({ page, scenarioData }, _step: string) => {
   let itemTotal = 0;
-  for (const text of priceTexts) itemTotal += Math.round(Number(text.replace(/[^\d.]/g, "")) * 100);
-  const expected = itemTotal + Math.round(itemTotal * env.sauce.taxRate);
+  for (const product of scenarioData.products) itemTotal += product.price;
+  const expected = itemTotal + Math.round(itemTotal * env.sauce.taxRate * 100) / 100;
 
-  const totalText = await page.locator(CheckoutOverviewPage.total).innerText();
-  const total = Math.round(Number(totalText.replace(/[^\d.]/g, "")) * 100);
+  const totalText = await page.locator(CheckoutOverviewPage.total).innerText(); // "Total: $86.38"
+  const total = Number(totalText.replace("Total: $", ""));
 
-  expect.soft(total, `total shown: "${totalText}"`).toBe(expected);
+  expect.soft(total, `total shown: "${totalText}"`).toBeCloseTo(expected, 2);
 });
