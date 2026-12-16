@@ -48,7 +48,9 @@ tests/
   features/api/*.feature
   setup/auth.setup.ts      "setup" project: logs in once per user, saves storageState to .auth/<username>.json
 src/
-  steps/ui, steps/api      step definitions: each step contains its own Playwright code (await page... / await request...)
+  steps/ui                 UI step definitions, one file per page (LoginSteps, InventorySteps, CartSteps, CheckoutInfoSteps,
+                           CheckoutOverviewSteps, CommonSteps); each step contains its own Playwright code
+  steps/api                API step definitions (await request...)
   pages/                   page object model: one file per page, a plain constant with that page's selectors (no actions);
                            CommonPage holds the selectors shared by every page, such as the page title
   api/models.ts            types of the API payloads
