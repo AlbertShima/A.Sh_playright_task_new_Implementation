@@ -7,11 +7,10 @@ import { LoginPage } from "../../src/pages/LoginPage";
 // UI scenarios reuse it and never type credentials themselves.
 for (const username of Object.values(env.sauce.users)) {
   setup(`authenticate as ${username}`, async ({ page }) => {
-    const loginPage = new LoginPage(page);
     await page.goto("/");
-    await loginPage.username.fill(username);
-    await loginPage.password.fill(env.sauce.password);
-    await loginPage.loginButton.click();
+    await page.locator(LoginPage.username).fill(username);
+    await page.locator(LoginPage.password).fill(env.sauce.password);
+    await page.locator(LoginPage.loginButton).click();
     await expect(page).toHaveURL(/inventory\.html/);
     await page.context().storageState({ path: path.resolve(process.cwd(), ".auth", `${username}.json`) });
   });
