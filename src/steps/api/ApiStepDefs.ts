@@ -1,16 +1,17 @@
 import { expect } from "@playwright/test";
-import type { Post } from "../../api/models";
+import Ajv from "ajv";
 import { postSchema, userSchema } from "../../api/schemas";
-import { schemaErrors } from "../../api/schemaValidator";
-import { buildPost } from "../../data/factories";
 import { Then, When } from "../../fixtures";
 
-const schemas: Record<string, object> = { user: userSchema, post: postSchema };
+// Every step holds its own request code: no API clients and no helper functions are called.
+// The base URL comes from configuration (API_BASE_URL -> use.baseURL of the "api" project).
 
 // ---------- Users ----------
 
-When("Step {string} : I request the user with id {int}", async ({ usersClient, ctx }, _step: string, id: number) => {
-  ctx.response = await usersClient.getById(id);
+When("Step {string} : I request the user with id {int}", async ({ request, ctx }, _step: string, id: number) => {
+  const response = await request.get(`/users/${id}`);
+  const text = await response.text();
+  ctx.response = { status: response.status(), body: text ? JSON.parse(text) : undefined };
 });
 
 Then("Step {string} : The returned user has id {int}", async ({ ctx }, _step: string, id: number) => {
@@ -19,23 +20,32 @@ Then("Step {string} : The returned user has id {int}", async ({ ctx }, _step: st
 
 // ---------- Posts ----------
 
-When("Step {string} : I create a new post", async ({ postsClient, ctx }, _step: string) => {
-  ctx.payload = buildPost();
-  ctx.response = await postsClient.create(ctx.payload);
-  ctx.created = ctx.response.body as Post;
+When("Step {string} : I create a new post", async ({ request, ctx }, _step: string) => {
+  const id = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  ctx.payload = { userId: 1, title: `Automation post ${id}`, body: `Created by an automated test (${id})` };
+
+  const response = await request.post("/posts", { data: ctx.payload });
+  const text = await response.text();
+  ctx.response = { status: response.status(), body: text ? JSON.parse(text) : undefined };
+  ctx.created = ctx.response.body as typeof ctx.created;
 });
 
 Then("Step {string} : The created post contains the sent title, body and userId", async ({ ctx }, _step: string) => {
   expect(ctx.created).toMatchObject({ ...ctx.payload });
 });
 
-When("Step {string} : I request the created post", async ({ postsClient, ctx }, _step: string) => {
+When("Step {string} : I request the created post", async ({ request, ctx }, _step: string) => {
   if (!ctx.created) throw new Error("No post was created in this scenario");
-  ctx.response = await postsClient.getById(ctx.created.id);
+
+  const response = await request.get(`/posts/${ctx.created.id}`);
+  const text = await response.text();
+  ctx.response = { status: response.status(), body: text ? JSON.parse(text) : undefined };
 });
 
-When("Step {string} : I request the post with id {int}", async ({ postsClient, ctx }, _step: string, id: number) => {
-  ctx.response = await postsClient.getById(id);
+When("Step {string} : I request the post with id {int}", async ({ request, ctx }, _step: string, id: number) => {
+  const response = await request.get(`/posts/${id}`);
+  const text = await response.text();
+  ctx.response = { status: response.status(), body: text ? JSON.parse(text) : undefined };
 });
 
 // ---------- Generic ----------
@@ -45,7 +55,17 @@ Then("Step {string} : The response status is {int}", async ({ ctx }, _step: stri
 });
 
 Then("Step {string} : The response body matches the {string} schema", async ({ ctx }, _step: string, name: string) => {
+  const schemas: Record<string, object> = { user: userSchema, post: postSchema };
   const schema = schemas[name];
   if (!schema) throw new Error(`Unknown schema "${name}". Known: ${Object.keys(schemas).join(", ")}`);
-  expect(schemaErrors(ctx.response?.body, schema)).toEqual([]);
+
+  // Validate the whole body against the schema; list every violated rule at once.
+  const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+  validate(ctx.response?.body);
+  const errors: string[] = [];
+  for (const e of validate.errors ?? []) {
+    errors.push(`${e.instancePath || "/"} ${e.message ?? ""}`.trim());
+  }
+
+  expect(errors).toEqual([]);
 });

@@ -1,55 +1,24 @@
-import type { APIRequestContext } from "@playwright/test";
 import { createBdd, test as base } from "playwright-bdd";
-import type { ApiResponse, NewPost, Post } from "../api/models";
-import { PostsClient } from "../api/PostsClient";
-import { UsersClient } from "../api/UsersClient";
-import { env } from "../config/env";
-import { CartPage } from "../pages/CartPage";
-import { CheckoutInfoPage } from "../pages/CheckoutInfoPage";
-import { CheckoutOverviewPage } from "../pages/CheckoutOverviewPage";
-import { InventoryPage, type Product } from "../pages/InventoryPage";
-import { LoginPage } from "../pages/LoginPage";
+import type { NewPost, Post } from "../api/models";
 
 /** Data shared between the steps of ONE scenario (a new object for every scenario). */
 export interface ScenarioContext {
-  products: Product[];
+  /** Products added to the cart, with the catalogue price in integer cents. */
+  products: { name: string; price: number }[];
   payload?: NewPost;
   created?: Post;
-  response?: ApiResponse<unknown>;
+  response?: { status: number; body: unknown };
 }
 
 type Fixtures = {
   ctx: ScenarioContext;
-
-  loginPage: LoginPage;
-  inventoryPage: InventoryPage;
-  cartPage: CartPage;
-  checkoutInfoPage: CheckoutInfoPage;
-  checkoutOverviewPage: CheckoutOverviewPage;
-
-  apiRequest: APIRequestContext;
-  usersClient: UsersClient;
-  postsClient: PostsClient;
 };
 
+// Steps use Playwright's own fixtures (page, context, request) directly.
 export const test = base.extend<Fixtures>({
   ctx: async ({}, use) => {
     await use({ products: [] });
   },
-
-  loginPage: async ({ page }, use) => use(new LoginPage(page)),
-  inventoryPage: async ({ page }, use) => use(new InventoryPage(page)),
-  cartPage: async ({ page }, use) => use(new CartPage(page)),
-  checkoutInfoPage: async ({ page }, use) => use(new CheckoutInfoPage(page)),
-  checkoutOverviewPage: async ({ page }, use) => use(new CheckoutOverviewPage(page)),
-
-  apiRequest: async ({ playwright }, use) => {
-    const context = await playwright.request.newContext({ baseURL: env.apiBaseUrl });
-    await use(context);
-    await context.dispose();
-  },
-  usersClient: async ({ apiRequest }, use) => use(new UsersClient(apiRequest)),
-  postsClient: async ({ apiRequest }, use) => use(new PostsClient(apiRequest)),
 });
 
 export const { Given, When, Then } = createBdd(test);
